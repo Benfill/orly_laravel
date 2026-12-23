@@ -2,7 +2,7 @@
 
 REST API for an online shop, built with Laravel. It covers the product catalogue, user accounts and a staff area.
 
-> **Project status:** in progress. The catalogue, login and staff management work. The cart does not, so an order cannot be placed yet. Payments are simulated.
+> **Project status:** in progress. The catalogue, login, cart, checkout and staff management work. No payment provider is connected.
 
 ## What works today
 
@@ -12,11 +12,11 @@ REST API for an online shop, built with Laravel. It covers the product catalogue
 | Catalogue | `GET /products`, `GET /products/{id}`, `GET /categories`, `GET /categories/{id}` | Works |
 | Catalogue management, staff only | `POST`, `PUT` and `DELETE` on `/products` and `/categories` | Works |
 | User management, staff only | `/users` | Works |
-| Cart | `/cart`, `/cart/items` | Not finished: the routes and the controller do not match |
-| Orders | `POST /orders` | Not finished: it needs a cart |
-| Payment | `POST /orders/{orderId}/payment` | Simulation only, no payment provider is connected |
+| Cart | `GET /cart`, and `POST`, `PUT` and `DELETE` on `/cart/items` | Works, each customer has their own cart |
+| Orders | `POST /orders`, `GET /orders/{orderId}` | Works. Customers see their own orders, staff see all. The stock is checked but not reduced. |
+| Payment, staff only | `POST /orders/{orderId}/payment` | Staff record the result by hand |
 
-All addresses start with `/api`. Example requests are in [API_Documentation](API_Documentation), which describes the target API, so some of them do not work yet.
+All addresses start with `/api`. Example requests are in [API_Documentation](API_Documentation).
 
 ## Architecture
 
@@ -53,7 +53,7 @@ The API listens on <http://127.0.0.1:8000/api>. Never commit the `.env` file or 
 
 ## Tests
 
-Only Laravel's two example tests exist. On 23 December 2026 one passed and the other, which opens the home address, failed.
+The project has 10 tests: 8 for access rules, cart, checkout and login, and Laravel's 2 example tests. They use SQLite in memory. All passed on 23 December 2026.
 
 ## Author
 
