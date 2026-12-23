@@ -7,7 +7,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
-use Exception;
+use App\Models\User;
+use DomainException;
 
 class OrderService
 {
@@ -20,7 +21,13 @@ class OrderService
             $cart = Cart::where('customer_id', $customerId)->with('items.product')->first();
 
             if (!$cart || $cart->items->isEmpty()) {
-                throw new Exception('Cart is empty.');
+                throw new DomainException('Cart is empty.');
+            }
+
+            foreach ($cart->items as $item) {
+                if ($item->quantity > $item->product->stock) {
+                    throw new DomainException("Not enough stock for {$item->product->name}.");
+                }
             }
 
             // Calculate total
@@ -46,6 +53,7 @@ class OrderService
             // Create payment record (initial status: pending)
             Payment::create([
                 'order_id' => $order->id,
+                'amount' => $total,
                 'payment_method' => $paymentMethod,
                 'status' => 'pending',
             ]);
@@ -64,6 +72,10 @@ class OrderService
     {
         $payment = Payment::where('order_id', $orderId)->firstOrFail();
         $order = $payment->order;
+
+        if ($payment->status === 'paid') {
+            throw new DomainException('This order is already paid.');
+        }
 
         if ($success) {
             $payment->update([
@@ -85,10 +97,12 @@ class OrderService
     }
 
     /**
-     * Get order with items and payment
+     * Get order with items and payment, if this user may see it
      */
-    public function getOrderDetails(int $orderId): Order
+    public function getOrderDetails(int $orderId, User $user): Order
     {
-        return Order::with(['items.product', 'payment'])->findOrFail($orderId);
+        return Order::with(['items.product', 'payment'])
+            ->unless($user->is_staff, fn ($query) => $query->whereRelation('customer', 'user_id', $user->id))
+            ->findOrFail($orderId);
     }
 }

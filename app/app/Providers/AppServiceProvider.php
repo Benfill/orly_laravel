@@ -23,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Same lifetime as the access_token cookie
+        Passport::personalAccessTokensExpireIn(now()->addDay());
+
         Gate::define('isStaff', function ($user) {
         return $user->is_staff === true;
     });
