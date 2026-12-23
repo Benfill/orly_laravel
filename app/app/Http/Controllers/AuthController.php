@@ -102,7 +102,7 @@ class AuthController extends Controller
             60 * 24,
             '/',
             null,
-            false,
+            $request->isSecure(),
             true,
             false,
             'Lax'

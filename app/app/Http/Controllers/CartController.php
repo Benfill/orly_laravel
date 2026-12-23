@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Services\CartService;
+use Illuminate\Http\Request;
+
+/**
+ * Every action works on the signed-in customer's own cart.
+ */
 class CartController extends Controller
 {
     protected $cartService;
@@ -13,54 +17,38 @@ class CartController extends Controller
         $this->cartService = $cartService;
     }
 
-    public function index()
+    public function show(Request $request)
     {
-        $carts = $this->cartService->getAllCarts();
-        return response()->json($carts);
+        return response()->json($this->cartService->getCart($this->customer($request)));
     }
 
-    public function show($id)
-    {
-        $cart = $this->cartService->getCartById($id);
-        if (!$cart) {
-            return response()->json(['message' => 'Cart not found'], 404);
-        }
-        return response()->json($cart);
-    }
-
-    public function store(Request $request)
+    public function addItem(Request $request)
     {
         $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
-            'items' => 'required|array',
+            'product_id' => 'required|integer|exists:products,id',
+            'quantity' => 'required|integer|min:1',
         ]);
 
-        $cart = $this->cartService->createCart($validated);
+        $cart = $this->cartService->addItem(
+            $this->customer($request),
+            $validated['product_id'],
+            $validated['quantity']
+        );
+
         return response()->json($cart, 201);
     }
 
-    public function update(Request $request, $id)
+    public function updateItem(Request $request, int $itemId)
     {
-        $validated = $request->validate([
-            'user_id' => 'sometimes|exists:users,id',
-            'items' => 'sometimes|array',
-        ]);
+        $validated = $request->validate(['quantity' => 'required|integer|min:1']);
 
-        $cart = $this->cartService->updateCart($id, $validated);
-        if (!$cart) {
-            return response()->json(['message' => 'Cart not found'], 404);
-        }
-
-        return response()->json($cart);
+        return response()->json(
+            $this->cartService->updateItem($this->customer($request), $itemId, $validated['quantity'])
+        );
     }
 
-    public function destroy($id)
+    public function removeItem(Request $request, int $itemId)
     {
-        $deleted = $this->cartService->deleteCart($id);
-        if (!$deleted) {
-            return response()->json(['message' => 'Cart not found'], 404);
-        }
-
-        return response()->json(['message' => 'Cart deleted successfully']);
+        return response()->json($this->cartService->removeItem($this->customer($request), $itemId));
     }
 }

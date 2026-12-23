@@ -11,8 +11,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login'])->name('login');
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login'])->name('login');
+});
 
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{id}', [CategoryController::class, 'show']);
@@ -29,15 +31,12 @@ Route::middleware([PassportCookieAuth::class, 'auth:api'])->group(function () {
     // Cart
     Route::get('/cart', [CartController::class, 'show']);
     Route::post('/cart/items', [CartController::class, 'addItem']);
-    Route::put('/cart/items/{itemId}', [CartController::class, 'updateItem']);
-    Route::delete('/cart/items/{itemId}', [CartController::class, 'removeItem']);
+    Route::put('/cart/items/{itemId}', [CartController::class, 'updateItem'])->whereNumber('itemId');
+    Route::delete('/cart/items/{itemId}', [CartController::class, 'removeItem'])->whereNumber('itemId');
 
     // Orders
     Route::post('/orders', [OrderController::class, 'placeOrder']);
-    Route::get('/orders/{orderId}', [OrderController::class, 'show']);
-
-    // Payments
-    Route::post('/orders/{orderId}/payment', [OrderController::class, 'processPayment']);
+    Route::get('/orders/{orderId}', [OrderController::class, 'show'])->whereNumber('orderId');
 });
 
 Route::middleware([PassportCookieAuth::class, 'auth:api', 'staff'])->group(function () {
@@ -51,6 +50,9 @@ Route::middleware([PassportCookieAuth::class, 'auth:api', 'staff'])->group(funct
     Route::post('/products', [ProductController::class, 'store']);
     Route::put('/products/{id}', [ProductController::class, 'update']);
     Route::delete('/products/{id}', [ProductController::class, 'destroy']);
+
+    // Payments
+    Route::post('/orders/{orderId}/payment', [OrderController::class, 'processPayment'])->whereNumber('orderId');
 
     // Users
     Route::get('/users', [UserController::class, 'index']);

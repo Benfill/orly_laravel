@@ -4,7 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Services\OrderService;
-use Illuminate\Support\Facades\Auth;
+use DomainException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class OrderController extends Controller
 {
@@ -22,25 +23,22 @@ class OrderController extends Controller
     {
         $validated = $request->validate([
             'payment_method' => 'required|string|in:credit_card,paypal,cash',
-            'customer_id' => 'required|exists:customers,',
-            'status' => 'required|string',
-            'total_amount' => 'required|numeric',
         ]);
 
-        $customerId = Auth::user()->customer->id;
+        $customerId = $this->customer($request)->id;
 
         try {
             $order = $this->orderService->createOrderFromCart($customerId, $validated['payment_method']);
             return response()->json($order, 201);
-        } catch (\Exception $e) {
+        } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
 
     /**
-     * Process payment callback (simulate success/failure)
+     * Record the result of a payment. Staff only: no payment provider confirms it yet.
      */
-    public function processPayment(Request $request, $orderId)
+    public function processPayment(Request $request, int $orderId)
     {
         $validated = $request->validate([
             'success' => 'required|boolean',
@@ -48,22 +46,24 @@ class OrderController extends Controller
         ]);
 
         try {
-            $payment = $this->orderService->processPayment($orderId, $validated['success'], $validated['transaction_id']);
+            $payment = $this->orderService->processPayment($orderId, $validated['success'], $validated['transaction_id'] ?? null);
             return response()->json($payment);
-        } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 404);
+        } catch (ModelNotFoundException) {
+            return response()->json(['message' => 'Order not found'], 404);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
         }
     }
 
     /**
-     * Get order details
+     * Get order details. Customers only find their own orders.
      */
-    public function show($orderId)
+    public function show(Request $request, int $orderId)
     {
         try {
-            $order = $this->orderService->getOrderDetails($orderId);
+            $order = $this->orderService->getOrderDetails($orderId, $request->user());
             return response()->json($order);
-        } catch (\Exception $e) {
+        } catch (ModelNotFoundException) {
             return response()->json(['message' => 'Order not found'], 404);
         }
     }

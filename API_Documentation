@@ -301,13 +301,24 @@ DELETE /api/cart/items/{itemId}
 POST /api/orders
 ```
 
-**Response**
+Creates an order from your cart. Accepted methods: `credit_card`, `paypal`, `cash`.
+
+**Body**
 
 ```json
 {
-  "order_id": 15,
+  "payment_method": "cash"
+}
+```
+
+**Response (201)**
+
+```json
+{
+  "id": 15,
+  "customer_id": 1,
   "status": "pending",
-  "total": 350.00
+  "total_amount": 350.00
 }
 ```
 
@@ -319,11 +330,15 @@ POST /api/orders
 GET /api/orders/{orderId}
 ```
 
+Customers see their own orders. Staff see all orders.
+
 ---
 
 ## Payments
 
-### Process Payment for Order
+### Record the Payment of an Order (Staff Only)
+
+No payment provider is connected yet. Staff record the result by hand.
 
 ```
 POST /api/orders/{orderId}/payment
@@ -333,8 +348,8 @@ POST /api/orders/{orderId}/payment
 
 ```json
 {
-  "payment_method": "card",
-  "amount": 350.00
+  "success": true,
+  "transaction_id": "TXN-982734"
 }
 ```
 
