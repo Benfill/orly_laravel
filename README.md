@@ -1,246 +1,60 @@
-# Orly – Laravel E-Commerce Backend API
+# Orly
 
-## Overview
+REST API for an online shop, built with Laravel. It covers the product catalogue, user accounts and a staff area.
 
-**Orly** is a RESTful backend API built with **Laravel** for an e-commerce platform.
-It provides authentication using **Laravel Passport**, product and category management, shopping cart functionality, order processing, and payment handling.
+> **Project status:** in progress. The catalogue, login and staff management work. The cart does not, so an order cannot be placed yet. Payments are simulated.
 
-This backend is designed to be consumed by Web, Mobile, or Desktop clients.
+## What works today
 
----
+| Area | Endpoints | State |
+| --- | --- | --- |
+| Accounts | `POST /register`, `POST /login`, `POST /logout`, `GET /me` | Works |
+| Catalogue | `GET /products`, `GET /products/{id}`, `GET /categories`, `GET /categories/{id}` | Works |
+| Catalogue management, staff only | `POST`, `PUT` and `DELETE` on `/products` and `/categories` | Works |
+| User management, staff only | `/users` | Works |
+| Cart | `/cart`, `/cart/items` | Not finished: the routes and the controller do not match |
+| Orders | `POST /orders` | Not finished: it needs a cart |
+| Payment | `POST /orders/{orderId}/payment` | Simulation only, no payment provider is connected |
 
-## Tech Stack
+All addresses start with `/api`. Example requests are in [API_Documentation](API_Documentation), which describes the target API, so some of them do not work yet.
 
-* PHP 8.x
-* Laravel 10+
-* Laravel Passport (OAuth2)
-* MySQL
-* Eloquent ORM
-* RESTful API architecture
+## Architecture
 
----
+- **`app/`** contains the Laravel application.
+- Controllers receive the requests and call services, which hold the business logic.
+- Login uses Laravel Passport. The access token is stored in an `HttpOnly` cookie.
+- A `staff` middleware protects the management routes.
 
-## Features
+UML: [class diagram](Docs/CLASS_DIAGRAM.pdf) and [use case diagram](Docs/USE_CASE.pdf)
 
-### Authentication & Authorization
+## Tech stack
 
-* User registration and login
-* OAuth2 authentication with Laravel Passport
-* Token-based access (`auth:api`)
-* Role-based access control (`staff` middleware)
+PHP 8.2 or later, Laravel 12, Laravel Passport 13, Eloquent. SQLite by default, and MySQL can be used instead. A Dockerfile and a Compose file with Nginx are included.
 
-### Products & Categories
+## Getting started
 
-* Public product and category listing
-* Full CRUD operations for staff users
-
-### Cart System
-
-* One cart per authenticated user
-* Add, update, and remove cart items
-
-### Orders & Payments
-
-* Place orders from cart
-* View order details
-* Process payments per order
-
----
-
-## Project Structure (Simplified)
-
-```
-app/
-├── Http/
-│   ├── Controllers/
-│   │   ├── AuthController.php
-│   │   ├── ProductController.php
-│   │   ├── CategoryController.php
-│   │   ├── CartController.php
-│   │   ├── OrderController.php
-│   │   └── UserController.php
-│
-├── Models/
-│   ├── User.php
-│   ├── Product.php
-│   ├── Category.php
-│   ├── Cart.php
-│   ├── CartItem.php
-│   ├── Order.php
-│   └── OrderItem.php
-│
-database/
-├── migrations/
-└── seeders/
-```
-
----
-
-## Installation
-
-### 1. Clone the Repository
+You need PHP 8.2 or later with Composer.
 
 ```bash
-git clone https://github.com/your-username/orly.git
-cd orly
-```
-
-### 2. Install Dependencies
-
-```bash
+git clone https://github.com/Benfill/orly_laravel.git
+cd orly_laravel/app
 composer install
-```
-
-### 3. Environment Configuration
-
-```bash
 cp .env.example .env
+mkdir -p storage/framework/views storage/framework/sessions storage/framework/cache/data
+touch database/database.sqlite
 php artisan key:generate
+php artisan migrate --seed
+php artisan passport:keys
+php artisan passport:client --personal
+php artisan serve
 ```
 
-Configure your database:
+The API listens on <http://127.0.0.1:8000/api>. Never commit the `.env` file or the keys that Passport creates in `storage/`.
 
-```env
-DB_DATABASE=orly_laravel
-DB_USERNAME=root
-DB_PASSWORD=
-```
+## Tests
 
----
+Only Laravel's two example tests exist. On 23 December 2026 one passed and the other, which opens the home address, failed.
 
-## Database & Passport Setup
+## Author
 
-### 4. Run Migrations & Seeders
-
-```bash
-php artisan migrate:fresh --seed
-```
-
-### 5. Install Passport
-
-```bash
-php artisan passport:install
-```
-
----
-
-## API Authentication
-
-All protected endpoints require a **Bearer Token**.
-
-```
-Authorization: Bearer {access_token}
-```
-
----
-
-## API Endpoints
-
-Base URL:
-
-```
-/api
-```
-
----
-
-### Public Endpoints (No Authentication)
-
-#### Authentication
-
-```
-POST   /register
-POST   /login
-```
-
-#### Categories
-
-```
-GET    /categories
-GET    /categories/{id}
-```
-
-#### Products
-
-```
-GET    /products
-GET    /products/{id}
-```
-
----
-
-### Authenticated User Endpoints (`auth:api`)
-
-#### Authentication
-
-```
-POST   /logout
-GET    /me
-```
-
-#### Cart
-
-```
-GET    /cart
-POST   /cart/items
-PUT    /cart/items/{itemId}
-DELETE /cart/items/{itemId}
-```
-
-#### Orders
-
-```
-POST   /orders
-GET    /orders/{orderId}
-```
-
-#### Payments
-
-```
-POST   /orders/{orderId}/payment
-```
-
----
-
-### Staff-Only Endpoints (`auth:api + staff`)
-
-#### Categories Management
-
-```
-POST   /categories
-PUT    /categories/{id}
-DELETE /categories/{id}
-```
-
-#### Products Management
-
-```
-POST   /products
-PUT    /products/{id}
-DELETE /products/{id}
-```
-
-#### Users Management
-
-```
-GET    /users
-GET    /users/{id}
-POST   /users
-PUT    /users/{id}
-DELETE /users/{id}
-```
-
----
-
-## Middleware
-
-* `auth:api` → Ensures authenticated access using Passport
-* `staff` → Restricts access to staff/admin users only
-
----
-
-## License
-
-This project is intended for educational and professional use.
-You are free to modify and extend it as needed.
-
+[Anass Benfillous](https://github.com/Benfill)
